@@ -1,0 +1,36 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Build iOS Unsigned IPA (PhotoAlarm)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+      - name: Build unsigned iOS app (arm64)
+        script: |
+          xcodebuild \
+            -project PhotoAlarm.xcodeproj \
+            -scheme PhotoAlarm \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package PhotoAlarm-unsigned.ipa
+        script: |
+          rm -rf Payload PhotoAlarm-unsigned.ipa
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/PhotoAlarm.app Payload/
+          zip -r PhotoAlarm-unsigned.ipa Payload
+          ls -lh PhotoAlarm-unsigned.ipa
+    artifacts:
+      - PhotoAlarm-unsigned.ipa
+      - /tmp/xcodebuild_logs/*.log
