@@ -1,0 +1,43 @@
+name: Build iOS (SwiftUI)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app (device arm64)
+        run: |
+          xcodebuild \
+            -project PhotoAlarm.xcodeproj \
+            -scheme PhotoAlarm \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA (for AltStore / Sideloadly / local signing)
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/PhotoAlarm.app Payload/
+          zip -r PhotoAlarm-unsigned.ipa Payload
+
+      - name: Upload PhotoAlarm-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoAlarm-unsigned-ipa
+          path: PhotoAlarm-unsigned.ipa
